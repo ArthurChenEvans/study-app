@@ -931,3 +931,107 @@ fn appearance_refuses_a_made_up_theme() {
     let mut app = computer("appearance-bad", "desktop", 1);
     assert!(app.set_appearance(crate::Appearance { colours: "x".repeat(200), dark: true, colour_blind: false }).is_err());
 }
+
+// A quiz scores the same on every computer, shuffled or not
+#[test]
+fn quiz_scores_are_the_same_on_the_second_computer() {
+    use crate::{Next, QuizSetupInput};
+    use study_core::assembly::QuestionTypes;
+    let shared = folder("scores");
+    let mut desktop = computer("scores", "desktop", 1);
+    let topic = desktop.create_topic("CPU", None).unwrap();
+    for index in 0..6 {
+        desktop.save_question(question(topic, &format!("q{index}"))).unwrap();
+    }
+    for shuffle in [false, true] {
+        let mut view = desktop.start_quiz(QuizSetupInput { topics: vec![topic], count: None, even: false, shuffle_questions: shuffle, shuffle_options: shuffle, exam: false, total_minutes: None, per_question_seconds: None, easy: false, types: QuestionTypes::Both }).unwrap();
+        loop {
+            // Always the right answer ("A", option 0 in the bank).
+            let right = view.options.iter().find(|option| option.text == "A").map(|option| option.index).unwrap();
+            match desktop.answer(vec![right], TODAY).unwrap().next {
+                Next::Question(next) => view = next,
+                Next::Finished(_) => break,
+            }
+        }
+    }
+    let mut laptop = computer("scores", "laptop", 2);
+    join(&mut desktop, &shared, "Desktop", at(TODAY, 600));
+    join(&mut laptop, &shared, "Laptop", at(TODAY, 610));
+    // Quizzes taken after both joined travel as changes, not in the first copy.
+    for shuffle in [false, true] {
+        let mut view = desktop.start_quiz(QuizSetupInput { topics: vec![topic], count: None, even: false, shuffle_questions: shuffle, shuffle_options: shuffle, exam: false, total_minutes: None, per_question_seconds: None, easy: false, types: QuestionTypes::Both }).unwrap();
+        loop {
+            let right = view.options.iter().find(|option| option.text == "A").map(|option| option.index).unwrap();
+            match desktop.answer(vec![right], TODAY).unwrap().next {
+                Next::Question(next) => view = next,
+                Next::Finished(_) => break,
+            }
+        }
+    }
+    sync(&mut desktop, at(TODAY, 620));
+    sync(&mut laptop, at(TODAY, 630));
+    let scores = |app: &App| -> Vec<(usize, usize)> {
+        let mut rows = app.history().unwrap();
+        rows.sort_by_key(|row| row.id.0);
+        rows.iter().map(|row| { let overall = app.results(row.id).unwrap().summary.overall; (overall.right_sure + overall.right_guessed, overall.wrong) }).collect()
+    };
+    assert_eq!(scores(&desktop), vec![(6, 0); 4]);
+    assert_eq!(scores(&laptop), scores(&desktop), "the laptop shows the same scores");
+}
+
+// A fresh computer joining later gets every quiz with the scores it had, after edits too
+#[test]
+fn a_fresh_computer_joining_later_shows_the_same_quiz_scores() {
+    use crate::{Next, QuizSetupInput};
+    use study_core::assembly::QuestionTypes;
+    use study_core::results::GivenReason;
+    let shared = folder("fresh-scores");
+    let mut desktop = computer("fresh-scores", "desktop", 1);
+    let topic = desktop.create_topic("CPU", None).unwrap();
+    for index in 0..8 {
+        desktop.save_question(question(topic, &format!("q{index}"))).unwrap();
+    }
+    join(&mut desktop, &shared, "Desktop", at(TODAY - 3, 600));
+    let take = |app: &mut App, day: i64, wrong_every: usize, shuffle: bool| {
+        let mut view = app.start_quiz(QuizSetupInput { topics: vec![topic], count: None, even: false, shuffle_questions: shuffle, shuffle_options: shuffle, exam: false, total_minutes: None, per_question_seconds: None, easy: false, types: QuestionTypes::Both }).unwrap();
+        let mut n = 0;
+        loop {
+            n += 1;
+            let want = if wrong_every > 0 && n % wrong_every == 0 { "B" } else { "A" };
+            let pick = view.options.iter().find(|option| option.text == want).map(|option| option.index).unwrap();
+            match app.answer(vec![pick], day).unwrap().next {
+                Next::Question(next) => view = next,
+                Next::Finished(id) => break id,
+            }
+        }
+    };
+    for (day, shuffle) in [(TODAY - 2, false), (TODAY - 1, true), (TODAY, true)] {
+        let attempt = take(&mut desktop, day, 4, shuffle);
+        let results = desktop.results(attempt).unwrap();
+        if let Some(index) = results.to_prompt.first().copied() {
+            desktop.give_reason(attempt, index, GivenReason::CarelessSlip).unwrap();
+        }
+        // Retry the wrong ones, all right this time.
+        let mut view = desktop.retry(attempt).unwrap();
+        loop {
+            let pick = view.options.iter().find(|option| option.text == "A").map(|option| option.index).unwrap();
+            match desktop.answer(vec![pick], day).unwrap().next {
+                Next::Question(next) => view = next,
+                Next::Finished(_) => break,
+            }
+        }
+        sync(&mut desktop, at(day, 700));
+    }
+    let mut laptop = computer("fresh-scores", "laptop", 2);
+    join(&mut laptop, &shared, "Laptop", at(TODAY, 800));
+    let scores = |app: &App| -> Vec<(i64, usize, usize, bool)> {
+        let mut rows: Vec<_> = app.store.attempt_records().unwrap().into_iter().map(|r| (r.day, r.summary.overall.right(), r.summary.overall.wrong, r.retry)).collect();
+        rows.sort();
+        rows
+    };
+    assert_eq!(scores(&laptop), scores(&desktop));
+    assert_eq!(serde_json::to_value(laptop.overview(TODAY).unwrap()).unwrap(), serde_json::to_value(desktop.overview(TODAY).unwrap()).unwrap());
+    assert_eq!(serde_json::to_value(laptop.topic_quizzes(TODAY).unwrap()).unwrap(), serde_json::to_value(desktop.topic_quizzes(TODAY).unwrap()).unwrap());
+    let days = |app: &App| app.history().unwrap().iter().map(|row| (row.day, row.retry_of.is_some())).collect::<Vec<_>>();
+    assert_eq!(days(&laptop), days(&desktop), "History in the same order");
+}

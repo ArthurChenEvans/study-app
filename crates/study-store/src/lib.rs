@@ -834,7 +834,10 @@ impl Store {
 
     /// Newest first.
     pub fn history(&self) -> Result<Vec<HistoryRow>> {
-        self.saved_attempts("ORDER BY id DESC")?
+        // Newest first by day, then by when it was made (the millisecond at the start of its
+        // ID, the same on every computer), not by row number, which differs between
+        // computers after a sync. Row number only breaks a tie in the same millisecond.
+        self.saved_attempts("ORDER BY day DESC, substr(uid, 1, 13) DESC, id DESC")?
             .into_iter()
             .map(|(id, day, attempt, _)| {
                 Ok(HistoryRow {
@@ -852,11 +855,12 @@ impl Store {
     /// Everything the overview needs (R33).
     pub fn attempt_records(&self) -> Result<Vec<AttemptRecord>> {
         Ok(self
-            .saved_attempts("ORDER BY id")?
+            .saved_attempts("ORDER BY day, substr(uid, 1, 13), id")?
             .into_iter()
-            .map(|(id, day, attempt, reasons)| AttemptRecord {
+            .enumerate()
+            .map(|(position, (_, day, attempt, reasons))| AttemptRecord {
                 day,
-                sequence: id.0 as u64,
+                sequence: position as u64,
                 retry: attempt.retry_of().is_some(),
                 summary: summarise(&attempt),
                 reason_labels: reason_labels(&attempt, &reasons),
