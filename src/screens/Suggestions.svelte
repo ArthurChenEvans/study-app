@@ -81,30 +81,46 @@
     return groups.find((row) => row.topic === place.topic)?.list[place.index] ?? null;
   }
 
-  function make(item: Suggestion) {
+  // R73, R95: a quiz mistake or a project struggle starts as the front. A recall miss is the back.
+  const draftOf = (item: Suggestion) => item.kind === "Recall"
+    ? { key: item.key, front: "", back: item.text, topic: item.topic }
+    : { key: item.key, front: item.text, back: item.answer ?? "", topic: item.topic };
+
+  function make(item: Suggestion, event?: MouseEvent) {
     error = "";
     status = "";
-    // R73, R95: a quiz mistake or a project struggle starts as the front. A recall miss is the back.
-    making = item.kind === "Recall"
-      ? { key: item.key, front: "", back: item.text, topic: item.topic }
-      : { key: item.key, front: item.text, back: item.answer ?? "", topic: item.topic };
+    const draft = draftOf(item);
+    // Shift+click makes the card as it is, without opening it to edit, when it has
+    // everything a card needs.
+    if (event?.shiftKey && draft.front.trim() && draft.back.trim() && draft.topic !== null) {
+      making = null;
+      void saveCard(draft);
+      return;
+    }
+    making = draft;
   }
 
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (!making) return;
     if (making.topic === null) { error = "Choose a topic for the card"; return; }
+    await saveCard(making);
+  }
+
+  async function saveCard(draft: { key: string; front: string; back: string; topic: number | null }) {
+    if (draft.topic === null) return;
     error = "";
-    const item = (items ?? []).find((row) => row.key === making?.key);
+    const item = (items ?? []).find((row) => row.key === draft.key);
     const place = item ? placeOf(item) : null;
     try {
-      await api.saveNote(null, { note: { topic: making.topic, kind: "Basic", front: making.front, back: making.back, cues: [], text: "", extra: "" }, suggestion: making.key });
-      status = `Card saved in ${topicName(making.topic)}`;
-      making = null;
+      await api.saveNote(null, { note: { topic: draft.topic, kind: "Basic", front: draft.front, back: draft.back, cues: [], text: "", extra: "" }, suggestion: draft.key });
+      status = `Card saved in ${topicName(draft.topic)}`;
+      if (making?.key === draft.key) making = null;
       await load();
-      // Straight on to the next one down in the same topic, until the topic's done.
+      // The editor closes. The topic stays open, with focus on the one below, ready for
+      // Make a card or Dismiss.
       const next = place && nextAfter(place);
-      if (next) make(next);
+      if (next) { await tick(); document.querySelector<HTMLElement>(`[aria-label="Make a card: ${CSS.escape(next.text)}"]`)?.focus(); }
       onChanged();
     } catch (failure) {
       error = errorMessage(failure);
@@ -172,7 +188,7 @@
               {#if !open}
                 <div class="flex shrink-0 items-center gap-2">
                   <button class="btn btn-ghost btn-sm" aria-label="Dismiss: {item.text}" onclick={() => dismiss(item)}><X class="size-4" />Dismiss</button>
-                  <button class="btn btn-outline btn-sm text-primary-ink" aria-label="Make a card: {item.text}" onclick={() => make(item)}><Plus class="size-4" />Make a card</button>
+                  <button class="btn btn-outline btn-sm text-primary-ink" aria-label="Make a card: {item.text}" title="Shift+click to make it as it is, without editing" onclick={(event) => make(item, event)}><Plus class="size-4" />Make a card</button>
                 </div>
               {/if}
             </div>
