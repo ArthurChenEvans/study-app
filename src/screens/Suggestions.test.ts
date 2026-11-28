@@ -92,7 +92,7 @@ describe("Suggestions", () => {
     expect(within(item).getByText(/Starts as what tripped you up/)).toBeInTheDocument();
   });
   // lists.feature: Suggestions grouped by topic (R149)
-  it("after making a card it opens the next one down in the same topic, and topics keep their order", async () => {
+  it("after making a card the editor closes, focus moves down the same topic, and topics keep their order", async () => {
     const u = userEvent.setup();
     const cpu = (n: number): Suggestion => ({ ...quiz, key: `quiz:c${n}`, text: `CPU q${n}`, answer: `a${n}`, topic: 1 });
     const osi = (n: number): Suggestion => ({ ...quiz, key: `quiz:o${n}`, text: `OSI q${n}`, answer: `b${n}`, topic: 2 });
@@ -104,12 +104,24 @@ describe("Suggestions", () => {
     const headings = async () => (await screen.findAllByRole("button", { expanded: true })).concat(screen.queryAllByRole("button", { expanded: false })).map((b) => b.textContent);
     await u.click(await screen.findByRole("button", { name: "Make a card: CPU q1" }));
     await u.click(screen.getByRole("button", { name: /Save card/ }));
-    // CPU now has 2, OSI 3, but CPU stays first and open, with the next one ready to save.
-    expect(await screen.findByDisplayValue("CPU q2")).toBeInTheDocument();
+    // CPU now has 2, OSI 3, but CPU stays first and open. The editor closes, focus on the next one.
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Make a card: CPU q2" })).toHaveFocus());
+    expect(screen.queryByDisplayValue("CPU q2")).not.toBeInTheDocument();
     expect((await headings())[0]).toContain("CPU");
-    await u.click(screen.getByRole("button", { name: /Cancel/ }));
     await u.click(screen.getByRole("button", { name: "Dismiss: CPU q2" }));
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "Dismiss: CPU q3" })).toHaveFocus());
+  });
+
+  it("Shift+click makes the card as it is, without opening it", async () => {
+    const u = userEvent.setup();
+    mocked.cardSuggestions.mockResolvedValueOnce([{ ...quiz, key: "quiz:s", text: "What is a core?", answer: "A processing unit", topic: 1 }]);
+    render(Suggestions, { onBack: vi.fn(), onChanged: vi.fn() });
+    const button = await screen.findByRole("button", { name: "Make a card: What is a core?" });
+    await u.keyboard("{Shift>}");
+    await u.click(button);
+    await u.keyboard("{/Shift}");
+    expect(mocked.saveNote).toHaveBeenCalledWith(null, { note: expect.objectContaining({ topic: 1, front: "What is a core?", back: "A processing unit" }), suggestion: "quiz:s" });
+    expect(screen.queryByRole("button", { name: /Save card/ })).not.toBeInTheDocument();
   });
 
   it("groups by topic, biggest first, ten at a time, and dismisses a group", async () => {
