@@ -24,7 +24,7 @@
       ] };
     };
   }
-  let { today, modules, onEdit }: { today: number; modules: ModuleRow[]; onEdit: (topic: Id, note: Id) => void } = $props();
+  let { today, modules, onEdit, onChanged = () => {} }: { today: number; modules: ModuleRow[]; onEdit: (topic: Id, note: Id) => void; onChanged?: () => void } = $props();
 
   let rows = $state<BrowseRow[] | null>(null);
   let topics = $state<TopicRow[]>([]);
@@ -48,6 +48,7 @@
   async function load() {
     const [cards, allTopics] = await Promise.all([api.browseCards(), api.topics().catch(() => [])]);
     rows = cards.filter((row) => !hidden.has(row.note));
+    onChanged();
     topics = allTopics ?? [];
     ticked = ticked.filter((id) => rows!.some((row) => row.id === id));
   }

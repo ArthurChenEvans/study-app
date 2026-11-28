@@ -303,10 +303,10 @@
     {:else if route.screen === "recall-session"}
       {#key route.run}<RecallSession id={route.id} onLeave={() => go({ screen: "recall" })} onEdit={(id) => go({ screen: "checklist", id })} onNext={startRecall} />{/key}
     {:else if route.screen === "cards"}
-      <Cards onReview={startCards} onEditNote={(topic, note) => go({ screen: "topic-cards", topic, note })} onTopic={(topic) => go({ screen: "topic-cards", topic, note: null })} onSuggestions={() => go({ screen: "suggestions" })} onNewCard={newCard} />
+      <Cards onReview={startCards} onEditNote={(topic, note) => go({ screen: "topic-cards", topic, note })} onTopic={(topic) => go({ screen: "topic-cards", topic, note: null })} onSuggestions={() => go({ screen: "suggestions" })} onNewCard={newCard} onChanged={refreshCounts} />
     {:else if route.screen === "topic-cards"}
       {@const review = route.review}
-      {#key `${route.topic}:${route.note}`}<TopicCards topic={route.topic} editNote={route.note} notice={route.notice} onTopic={(topic, notice) => go({ screen: "topic-cards", topic, note: null, notice })} onBack={() => go({ screen: "cards" })} onReview={startCards} onFinishEdit={review !== undefined ? () => go({ screen: "card-review", scope: review, run: ++runs, resume: true }) : undefined} />{/key}
+      {#key `${route.topic}:${route.note}`}<TopicCards topic={route.topic} editNote={route.note} notice={route.notice} onTopic={(topic, notice) => go({ screen: "topic-cards", topic, note: null, notice })} onBack={() => go({ screen: "cards" })} onReview={startCards} onFinishEdit={review !== undefined ? () => go({ screen: "card-review", scope: review, run: ++runs, resume: true }) : undefined} onChanged={refreshCounts} />{/key}
     {:else if route.screen === "card-review"}
       {@const scope = route.scope}
       {#key route.run}<CardReview scope={route.scope} {scopeName} resume={route.resume} only={route.only ?? null} order={route.order ?? null} onNext={(only) => go({ screen: "card-review", scope, run: ++runs, only })} onLeave={() => go({ screen: "cards" })} onEdit={(topic, note) => go({ screen: "topic-cards", topic, note, review: scope })} onAdd={(topic) => go({ screen: "topic-cards", topic, note: "new", review: scope })} />{/key}

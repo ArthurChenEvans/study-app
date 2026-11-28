@@ -9,7 +9,7 @@
   import PageHeader from "../components/PageHeader.svelte";
   import { dueLabel } from "../lib/dates";
 
-  let { onReview, onSuggestions, onNewCard, onEditNote = () => {} }: { onReview: (scope: Subject | null, only?: CardKind, order?: SessionOrder) => void; onTopic?: (topic: number) => void; onSuggestions: () => void; onNewCard: () => void; onEditNote?: (topic: number, note: number) => void } = $props();
+  let { onReview, onSuggestions, onNewCard, onEditNote = () => {}, onChanged = () => {} }: { onReview: (scope: Subject | null, only?: CardKind, order?: SessionOrder) => void; onTopic?: (topic: number) => void; onSuggestions: () => void; onNewCard: () => void; onEditNote?: (topic: number, note: number) => void; /** Cards changed: the sidebar's due count catches up. */ onChanged?: () => void } = $props();
   let tab = $state<"review" | "browse">("review");
 
   let home = $state<CardsHome | null>(null);
@@ -36,6 +36,7 @@
 
   async function load() {
     [home, today, modules, topics] = await Promise.all([api.cardsHome(), api.today(), api.modules(), api.topics()]);
+    onChanged();
   }
 
   function chosen(): Subject | null {
@@ -116,7 +117,7 @@
       <button type="button" role="tab" id="cards-tab-browse" aria-selected={tab === "browse"} aria-controls="cards-browse" class="px-3 py-2 text-[15px] {tab === 'browse' ? 'border-b-2 border-base-content font-extrabold' : 'text-muted'}" onclick={() => (tab = "browse")}>Browse all</button>
     </div>
     {#if tab === "browse"}
-      <div id="cards-browse" role="tabpanel" aria-labelledby="cards-tab-browse"><CardBrowser {today} {modules} onEdit={onEditNote} /></div>
+      <div id="cards-browse" role="tabpanel" aria-labelledby="cards-tab-browse"><CardBrowser {today} {modules} onEdit={onEditNote} {onChanged} /></div>
     {:else}
     <div id="cards-review" role="tabpanel" aria-labelledby="cards-tab-review" class="grid grid-cols-[minmax(0,1fr)] wide:grid-cols-[minmax(0,1fr)_20rem] items-start gap-6">
       <div class="flex min-w-0 flex-col gap-4">

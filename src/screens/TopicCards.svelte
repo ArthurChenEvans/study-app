@@ -14,7 +14,7 @@
   import { dueLabel } from "../lib/dates";
 
   // `onFinishEdit`: opened from card review, so finishing the edit goes back there (`finishLabel` on the back link).
-  let { topic, editNote = null, notice = "", onBack, onReview, onTopic = () => {}, onFinishEdit, finishLabel = "Back to review" }: { topic: number; editNote?: number | "new" | null; notice?: string; onBack: () => void; onReview: (scope: Subject) => void; onTopic?: (topic: number, notice: string) => void; onFinishEdit?: () => void; finishLabel?: string } = $props();
+  let { topic, editNote = null, notice = "", onBack, onReview, onTopic = () => {}, onFinishEdit, finishLabel = "Back to review", onChanged = () => {} }: { topic: number; editNote?: number | "new" | null; notice?: string; onBack: () => void; onReview: (scope: Subject) => void; onTopic?: (topic: number, notice: string) => void; onFinishEdit?: () => void; finishLabel?: string; /** Cards changed: the sidebar's due count catches up. */ onChanged?: () => void } = $props();
   // Esc and Cancel both come here. Unsaved writing asks before it's thrown away.
   let discarding = $state(false);
   function closeEditor(force = false) {
@@ -62,6 +62,8 @@
     const [loaded, loadedToday, loadedTopics] = await Promise.all([api.topicCards(current), api.today(), api.topics()]);
     modules = await loadModules(() => api.modules());
     data = { ...loaded, cards: loaded.cards.filter((card) => !hiddenNotes.has(card.note)) };
+    // Every add, edit, delete, undo and archive reloads here, so the sidebar follows.
+    onChanged();
     today = loadedToday;
     topics = loadedTopics;
   }
