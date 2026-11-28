@@ -11,7 +11,8 @@ use crate::results::{Summary, Tally};
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct AttemptRecord {
     pub day: i64,
-    /// Order the attempt was saved in (its id). Breaks ties between attempts on the same day.
+    /// Order the attempt was taken in, the same on every computer. Breaks ties between
+    /// attempts on the same day.
     pub sequence: u64,
     pub retry: bool,
     pub summary: Summary,

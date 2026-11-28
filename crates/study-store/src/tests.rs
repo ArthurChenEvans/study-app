@@ -350,7 +350,7 @@ fn reasons_are_saved_and_feed_the_overview() {
     assert_eq!(records.len(), 1);
     assert_eq!(records[0].reason_labels, vec!["Misremembered".to_string()]);
     assert_eq!(records[0].day, 100);
-    assert_eq!(records[0].sequence, id.0 as u64);
+    assert_eq!(records[0].sequence, 0, "its place in the order");
 }
 
 // R43 with R217: deleting a module keeps its topics, a root's going to Default

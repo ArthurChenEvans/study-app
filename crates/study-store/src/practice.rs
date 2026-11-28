@@ -331,16 +331,23 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// The attempt whose move set the topic's current schedule, if any.
     /// How many topics had a scheduled quiz on the day, for the day's limit (R146).
     pub fn topics_quizzed_on(&self, day: i64) -> Result<usize> {
         Ok(self.connection.query_row("SELECT COUNT(DISTINCT topic_id) FROM quiz_moves WHERE day = ?1", [day], |row| row.get::<_, i64>(0))? as usize)
     }
 
+    /// The attempt whose move set the topic's current schedule, if any. Latest by day, then
+    /// by the attempt's ID (time-ordered and the same on every computer), never by row
+    /// number, which differs between computers after a sync.
     pub fn latest_quiz_move(&self, topic: TopicId) -> Result<Option<AttemptId>> {
         Ok(self
             .connection
-            .query_row("SELECT MAX(attempt_id) FROM quiz_moves WHERE topic_id = ?1", [topic.0], |row| row.get::<_, Option<i64>>(0))?
+            .query_row(
+                "SELECT m.attempt_id FROM quiz_moves m LEFT JOIN attempts a ON a.id = m.attempt_id WHERE m.topic_id = ?1 ORDER BY m.day DESC, substr(a.uid, 1, 13) DESC, m.attempt_id DESC LIMIT 1",
+                [topic.0],
+                |row| row.get::<_, i64>(0),
+            )
+            .optional()?
             .map(AttemptId))
     }
 
