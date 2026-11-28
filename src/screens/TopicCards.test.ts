@@ -209,6 +209,16 @@ describe("Topic cards", () => {
     expect(await screen.findByText("2 cards added")).toBeInTheDocument();
   });
 
+  it("tells the sidebar to catch up after a card is added", async () => {
+    const u = userEvent.setup();
+    const onChanged = vi.fn();
+    render(TopicCards, { ...props({ editNote: "new" }), onChanged });
+    await u.type(await screen.findByLabelText("Front"), "Q");
+    onChanged.mockClear();
+    await u.keyboard("{Control>}{Enter}{/Control}");
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
   it("saves with Ctrl+Enter, not Ctrl+S", async () => {
     const u = userEvent.setup();
     render(TopicCards, props({ editNote: "new" }));
