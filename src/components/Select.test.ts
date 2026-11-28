@@ -61,4 +61,32 @@ describe("Select (the app's own dropdown)", () => {
     render(Select, { value: null, options, placeholder: "Choose a fruit", "aria-label": "Fruit" });
     expect(screen.getByRole("combobox")).toHaveTextContent("Choose a fruit");
   });
+
+  it("a long list searches by name or group, and Enter picks the first match", async () => {
+    const u = userEvent.setup();
+    const onchange = vi.fn();
+    const topics = [
+      { value: 1, label: "CPU", group: "Computer Architecture › N2T" },
+      { value: 2, label: "CPU", group: "Computer Architecture › CS:APP" },
+      { value: 3, label: "Registers", group: "Computer Architecture › N2T" },
+    ];
+    render(Select, { value: 3, options: topics, searchable: true, onchange, "aria-label": "Topic" });
+    await u.click(screen.getByRole("combobox", { name: "Topic" }));
+    const search = screen.getByRole("searchbox", { name: "Search Topic" });
+    expect(search).toHaveFocus();
+    await u.type(search, "cpu app");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["CPU"]);
+    expect(screen.getByRole("group", { name: "Computer Architecture › CS:APP" })).toBeInTheDocument();
+    await u.keyboard("{Enter}");
+    expect(onchange).toHaveBeenCalledWith(2);
+  });
+
+  it("typing on a closed long list opens it searching, and says when nothing matches", async () => {
+    const u = userEvent.setup();
+    render(Select, { value: "a", options, searchable: true, "aria-label": "Fruit" });
+    screen.getByRole("combobox").focus();
+    await u.keyboard("zz");
+    expect(screen.getByRole("searchbox")).toHaveValue("zz");
+    expect(screen.getByText("No matches for “zz”")).toBeInTheDocument();
+  });
 });

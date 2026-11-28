@@ -1,5 +1,7 @@
 <script lang="ts">
   // projects.feature (R90 to R92, R95): review a session's struggles one at a time.
+  import { loadModules, needsSearch, topicOptions } from "../lib/topicOptions";
+  import type { ModuleRow } from "../lib/api";
   import DateField from "../components/DateField.svelte";
   import SuggestInput from "../components/SuggestInput.svelte";
   import Select from "../components/Select.svelte";
@@ -15,6 +17,7 @@
   let index = $state(0);
   let checklists = $state<RecallRow[]>([]);
   let topics = $state<TopicRow[]>([]);
+  let modules = $state<ModuleRow[]>([]);
   let issues = $state<IssueView[]>([]);
   let today = $state(0);
   let projectName = $state("");
@@ -45,6 +48,7 @@
   async function load() {
     const [rows, recall, topicRows, issueRows, day, view] = await Promise.all([api.strugglesToReview(project), api.recallList(), api.topics(), api.issues(), api.today(), api.project(project)]);
     [checklists, topics, issues, today, projectName] = [recall, topicRows, issueRows, day, view.row.name];
+    modules = await loadModules(() => api.modules());
     queue = rows;
     prepare();
   }
@@ -201,7 +205,7 @@
             <label class="block"><span class="block text-sm font-semibold">Front</span><textarea class="textarea mt-1 w-full" rows="2" bind:value={front}></textarea></label>
             <label class="block"><span class="block text-sm font-semibold">Back</span><textarea class="textarea mt-1 w-full" rows="2" placeholder="The answer…" bind:value={back}></textarea></label>
             <label class="block"><span class="block text-sm font-semibold">Card topic</span>
-              <Select class="mt-1 w-full" bind:value={cardTopic} onchange={fillTags} options={topics.map((row) => ({ value: String(row.id), label: row.name }))} /></label>
+              <Select class="mt-1 w-full" bind:value={cardTopic} onchange={fillTags} searchable={needsSearch(topics.length)} options={topicOptions(topics, modules, (row) => String(row.id))} /></label>
             <label class="block"><span class="block text-sm font-semibold">Tags</span><input class="input mt-1 w-full" placeholder="e.g. coding::python" bind:value={cardTags} /></label>
           </div>
         {/if}
@@ -234,7 +238,7 @@
                 <p class="mt-1 text-sm text-muted">Small enough for one sitting. Solid ticks it off, Struggled or Shaky brings it back tomorrow.</p></div>
               <div class="grid grid-cols-2 gap-6">
                 <div><label class="block text-sm font-semibold" for="review-topic">Topic <span class="font-normal text-muted">(optional)</span></label>
-                  <Select id="review-topic" class="mt-1 w-full" bind:value={topic} options={[{ value: "", label: "No topic" }, ...topics.map((row) => ({ value: String(row.id), label: row.name }))]} /></div>
+                  <Select id="review-topic" class="mt-1 w-full" bind:value={topic} searchable={needsSearch(topics.length)} options={[{ value: "", label: "No topic" }, ...topicOptions(topics, modules, (row) => String(row.id))]} /></div>
                 <div><label class="block text-sm font-semibold" for="review-hints">Hints <span class="font-normal text-muted">(optional)</span></label>
                   <input id="review-hints" class="input mt-1 w-full" placeholder="Shown only if you ask while drilling…" bind:value={hints} /></div>
               </div>

@@ -19,6 +19,7 @@
     class: className = "",
     small = false,
     placeholder = "Pick one",
+    searchable = false,
     "aria-label": ariaLabel,
     "aria-describedby": ariaDescribedby,
   }: {
@@ -29,6 +30,8 @@
     class?: string;
     small?: boolean;
     placeholder?: string;
+    /** A search box at the top of the list, for long lists. Matches the label and group. */
+    searchable?: boolean;
     "aria-label"?: string;
     "aria-describedby"?: string;
   } = $props();
@@ -45,12 +48,19 @@
   let list = $state<HTMLDivElement>();
   let place = $state({ left: 0, top: 0, width: 0, maxHeight: 320, up: false });
 
+  // Search: every typed word has to appear in the option's label or its group (a path).
+  let query = $state("");
+  let search = $state<HTMLInputElement>();
+  const words = $derived(query.trim().toLowerCase().split(/\s+/).filter(Boolean));
+  const shows = (index: number) => !words.length || words.every((word) => `${options[index].label} ${options[index].group ?? ""}`.toLowerCase().includes(word));
+  const shownCount = $derived(options.filter((_, index) => shows(index)).length);
   const selectedIndex = $derived(options.findIndex((option) => option.value === value));
   const selected = $derived(selectedIndex >= 0 ? options[selectedIndex] : null);
   // Options in their groups, keeping each option's index into `options`.
   const groups = $derived.by(() => {
     const out: { name: string | undefined; items: { option: SelectOption; index: number }[] }[] = [];
     options.forEach((option, index) => {
+      if (!shows(index)) return;
       const last = out[out.length - 1];
       if (last && last.name === option.group) last.items.push({ option, index });
       else out.push({ name: option.group, items: [{ option, index }] });
@@ -58,7 +68,7 @@
     return out;
   });
 
-  const enabled = (index: number) => index >= 0 && index < options.length && !options[index].disabled;
+  const enabled = (index: number) => index >= 0 && index < options.length && !options[index].disabled && shows(index);
   function step(from: number, by: 1 | -1) {
     for (let index = from + by; index >= 0 && index < options.length; index += by) if (enabled(index)) return index;
     return from;
@@ -75,13 +85,16 @@
     place = { left: rect.left, top: up ? rect.top - 4 : rect.bottom + 4, width: rect.width, maxHeight: Math.max(120, Math.min(320, up ? above : below)), up };
   }
 
-  async function show(at = selectedIndex >= 0 ? selectedIndex : first()) {
+  async function show(at = selectedIndex >= 0 ? selectedIndex : first(), typed = "") {
     if (open) return;
+    query = typed;
+    if (typed) at = first();
     position();
     active = at;
     open = true;
     await tick();
     try { (list as HTMLElement & { showPopover?: () => void })?.showPopover?.(); } catch { /* not supported: shown inline */ }
+    if (searchable) search?.focus();
     scrollToActive();
   }
 
@@ -95,6 +108,7 @@
     if (!enabled(index)) return;
     hide();
     button?.focus();
+    query = "";
     const next = options[index].value;
     if (next === value) return;
     value = next;
@@ -124,6 +138,12 @@
 
   function keys(event: KeyboardEvent) {
     const { key, altKey } = event;
+    // A long list opens with its search box when you start typing.
+    if (!open && searchable && key.length === 1 && key !== " " && !event.ctrlKey && !event.metaKey && !altKey) {
+      event.preventDefault();
+      show(undefined, key);
+      return;
+    }
     if (!open) {
       if (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === " ") {
         event.preventDefault();
@@ -150,10 +170,20 @@
       event.preventDefault();
       event.stopPropagation();
       hide();
+      button?.focus();
     } else if (key === "Tab") {
       if (enabled(active) && options[active].value !== value) choose(active);
       hide();
-    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !altKey) typeahead(key);
+    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !altKey && event.target === button) typeahead(key);
+  }
+  // In the search box, Space types a space instead of picking.
+  function searchKeys(event: KeyboardEvent) {
+    if (event.key === " ") return;
+    keys(event);
+  }
+  function searched() {
+    active = first();
+    scrollToActive();
   }
 
   /** Focuses the dropdown's button, as `select.focus()` would. */
@@ -189,15 +219,30 @@
 {#if open}
   <div
     bind:this={list}
-    id={listId}
-    role="listbox"
-    tabindex="-1"
     popover={topLayer ? "manual" : undefined}
-    aria-label={ariaLabel}
-    class="app-select-list"
+    class="app-select-list {searchable ? 'app-select-searching' : ''}"
     class:app-select-up={place.up}
     style="left: {place.left}px; top: {place.top}px; min-width: {place.width}px; max-height: {place.maxHeight}px;"
   >
+    {#if searchable}
+      <div class="app-select-searchbar"><input
+        bind:this={search}
+        type="search"
+        class="input input-sm app-select-search"
+        placeholder="Search…"
+        aria-label="Search {ariaLabel ?? 'options'}"
+        aria-controls={listId}
+        aria-activedescendant={active >= 0 ? optionId(active) : undefined}
+        autocomplete="off"
+        bind:value={query}
+        oninput={searched}
+        onkeydown={searchKeys}
+        onblur={(event) => { if (!list?.contains(event.relatedTarget as Node) && event.relatedTarget !== button) hide(); }}
+      /></div>
+      <p class="sr-only" role="status">{query ? `${shownCount} ${shownCount === 1 ? "match" : "matches"}` : ""}</p>
+    {/if}
+    <div id={listId} role="listbox" tabindex="-1" aria-label={ariaLabel} class="app-select-options">
+    {#if searchable && !shownCount}<p class="px-3 py-2 text-sm text-muted">No matches for “{query}”</p>{/if}
     {#each groups as group, groupIndex (groupIndex)}
       {#if group.name}
         <div role="group" aria-labelledby="{uid}-g{groupIndex}">
@@ -208,6 +253,7 @@
         {#each group.items as { option, index } (index)}{@render row(option, index)}{/each}
       {/if}
     {/each}
+    </div>
   </div>
 {/if}
 

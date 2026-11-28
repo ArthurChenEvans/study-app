@@ -1,5 +1,7 @@
 <script lang="ts">
   // projects.feature (R88 to R90): sessions on a project, logging struggles, and the list.
+  import { loadModules, needsSearch, topicOptions } from "../lib/topicOptions";
+  import type { ModuleRow } from "../lib/api";
   import Select from "../components/Select.svelte";
   import { ArrowLeft, CircleDot, Flag, ListChecks, Play, Plus, Square, Timer } from "@lucide/svelte";
   import { onDestroy, tick } from "svelte";
@@ -13,6 +15,7 @@
 
   let view = $state<ProjectView | null>(null);
   let topics = $state<TopicRow[]>([]);
+  let modules = $state<ModuleRow[]>([]);
   let today = $state(0);
   let now = $state(Date.now());
   let what = $state("");
@@ -91,7 +94,7 @@
   }
 
   async function load() {
-    [view, topics, today] = await Promise.all([api.project(id), api.topics(), api.today()]);
+    [view, topics, today, modules] = await Promise.all([api.project(id), api.topics(), api.today(), loadModules(() => api.modules())]);
   }
 
   async function start() {
@@ -206,7 +209,7 @@
             <div class="seg" role="radiogroup" aria-label="What kind of struggle">
               {#each ["Recall", "Apply", "Unsure"] as const as option (option)}<button type="button" role="radio" aria-checked={kind === option} onclick={() => (kind = option)}>{kindLabel[option]}</button>{/each}
             </div>
-            <Select small class="w-44" aria-label="Topic (optional)" bind:value={topic} options={[{ value: "", label: "Topic (optional)" }, ...topics.map((row) => ({ value: String(row.id), label: row.name }))]} />
+            <Select small class="w-44" aria-label="Topic (optional)" bind:value={topic} searchable={needsSearch(topics.length)} options={[{ value: "", label: "Topic (optional)" }, ...topicOptions(topics, modules, (row) => String(row.id))]} />
           </div>
           <button type="submit" class="btn btn-primary" disabled={!what.trim()}><Plus class="size-4" />Log it <kbd class="kbd kbd-xs">Ctrl</kbd><kbd class="kbd kbd-xs">Enter</kbd></button>
         </div>

@@ -933,19 +933,17 @@ del.chg { text-decoration: line-through; text-decoration-thickness: 2px; color: 
 .track-jump:hover:not(:disabled) { filter: brightness(1.25); }
 .track-jump:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }
 
-/* Cards › Today: the session plan, groups as blocks sized by card count */
-.plan-row { display: flex; align-items: stretch; gap: 6px; list-style: none; padding: 0; }
-.plan-block { display: flex; align-items: flex-start; gap: 6px; min-width: 6.5rem; padding: 8px 10px; border-radius: 12px; font-size: 13px; line-height: 1.35; border: 2px solid transparent; }
-.plan-block b { display: block; font-weight: 800; }
-.plan-block[draggable="true"] { cursor: grab; }
-.plan-block:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 2px; }
-.plan-learning { background: var(--color-base-300); }
-.plan-review { background: color-mix(in oklab, var(--color-primary) 22%, transparent); }
-.plan-new { background: color-mix(in oklab, var(--color-info) 22%, transparent); }
-.plan-mixed { background: color-mix(in oklab, var(--color-primary) 16%, transparent); flex-direction: column; }
-.plan-missed { min-width: 5.5rem; border: 2px dashed var(--color-base-300); color: var(--muted, inherit); }
+/* Cards › Today: the session plan, one bar sized by each group's share */
+.plan-bar { display: flex; gap: 2px; height: 10px; border-radius: 999px; overflow: hidden; background: var(--color-base-300); }
+.plan-learning { background: color-mix(in oklab, var(--color-base-content) 45%, transparent); }
+.plan-review { background: var(--color-primary); }
+.plan-new { background: var(--color-info); }
+.plan-mixed { background: repeating-linear-gradient(90deg, var(--color-base-content) 0 6px, var(--color-primary) 6px 12px, var(--color-info) 12px 18px); opacity: .7; }
+.plan-key { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 8px; cursor: grab; }
+.plan-key:hover { background: var(--color-base-300); }
+.plan-key:focus-visible { outline: 2px solid var(--primary-ink); outline-offset: 1px; }
+.plan-dot { width: 10px; height: 10px; border-radius: 999px; flex: none; }
 .plan-dragging { opacity: .4; }
-@media (max-width: 599px) { .plan-row { flex-direction: column; } .plan-block { flex: none !important; } }
 
 /* The app's own date picker (components/DateField.svelte) */
 .date-panel { padding: 10px; width: 292px; }
@@ -963,6 +961,8 @@ del.chg { text-decoration: line-through; text-decoration-thickness: 2px; color: 
 
 /* Touch screens have no keyboard to press, so key hints are hidden there */
 @media (hover: none) and (pointer: coarse) { .kbd { display: none; } }
-.plan-slot { display: flex; min-width: 6.5rem; }
-.plan-slot > .plan-block { flex: 1; text-align: left; }
-@media (max-width: 599px) { .plan-slot { flex: none !important; } }
+/* Search box at the top of a long dropdown */
+.app-select-searching { padding-top: 0; }
+.app-select-searchbar { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: var(--surface); }
+.app-select-search { width: 100%; }
+.app-select-options { display: flex; flex-direction: column; }

@@ -111,7 +111,7 @@
       <dd>{status.name}</dd>
       <dd><button class="btn btn-ghost btn-sm" aria-label="Rename this computer" onclick={() => (renaming = status.name)}><Pencil class="size-4" />Rename</button></dd>
       <dt class="text-muted">Checks the folder</dt>
-      <dd>Every 30 seconds while the app is open, and when it starts</dd>
+      <dd>When the app opens and as it closes, and whenever you press Sync now</dd>
       <dd></dd>
       {#if status.held}
         <dt class="text-muted">Waiting</dt>

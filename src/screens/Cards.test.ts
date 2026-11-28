@@ -236,14 +236,14 @@ describe("Cards home", () => {
     const groups = await screen.findByRole("list", { name: /Groups in order/ });
     const blocks = within(groups).getAllByRole("button");
     expect(blocks.map((block) => block.getAttribute("aria-label"))).toEqual(["1. Learning, 2 cards", "2. Reviews, 5 cards", "3. New, 3 cards"]);
-    expect(within(groups).getByLabelText("Missed cards come back at the end of the session")).toBeInTheDocument();
+    expect(screen.getByLabelText("Missed cards come back at the end of the session")).toBeInTheDocument();
     blocks[2].focus();
     await u.keyboard("{Alt>}{ArrowLeft}{/Alt}");
     expect(within(groups).getAllByRole("button")[1]).toHaveAttribute("aria-label", "2. New, 3 cards");
     await u.click(screen.getByRole("button", { name: /Start review/ }));
     expect(handlers.onReview).toHaveBeenCalledWith(null, undefined, { groups: ["learning", "new", "review"] });
     await u.click(screen.getByRole("radio", { name: "All mixed" }));
-    expect(screen.getByText(/2 learning, 5 reviews, 3 new, shuffled together/)).toBeInTheDocument();
+    expect(screen.getByText(/shuffled together/)).toHaveTextContent("All 10 shuffled together (2 learning, 5 reviews, 3 new)");
   });
 
   it("an unchanged plan starts with the default order", async () => {

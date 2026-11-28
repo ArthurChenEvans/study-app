@@ -1,5 +1,7 @@
 <script lang="ts">
   // flashcards.feature (R72, R73): suggestions from recall misses and quiz mistakes wait for you.
+  import { loadModules, needsSearch, topicOptions } from "../lib/topicOptions";
+  import type { ModuleRow } from "../lib/api";
   import { tick } from "svelte";
   import Select from "../components/Select.svelte";
   import { ArrowLeft, Plus, X } from "@lucide/svelte";
@@ -13,6 +15,7 @@
 
   let items = $state<Suggestion[] | null>(null);
   let topics = $state<TopicRow[]>([]);
+  let modules = $state<ModuleRow[]>([]);
   let filter = $state<"all" | Suggestion["kind"]>("all");
   let making = $state<{ key: string; front: string; back: string; topic: number | null } | null>(null);
   let error = $state("");
@@ -63,7 +66,7 @@
   const topicName = (id: number | null) => topics.find((topic) => topic.id === id)?.name ?? "";
 
   async function load() {
-    [items, topics] = await Promise.all([api.cardSuggestions(), api.topics()]);
+    [items, topics, modules] = await Promise.all([api.cardSuggestions(), api.topics(), loadModules(() => api.modules())]);
     keepOrder();
   }
 
@@ -141,7 +144,7 @@
           {#if count("Struggle")}<button type="button" role="radio" aria-checked={filter === "Struggle"} onclick={() => (filter = "Struggle")}>Project struggles {count("Struggle")}</button>{/if}
         </div>
         {#if usedTopics.length > 1}
-          <Select small class="ml-3 w-56" aria-label="Topic" bind:value={topicFilter} options={[{ value: "all", label: "All topics" }, ...usedTopics.map((topic) => ({ value: topic.id, label: topic.name }))]} />
+          <Select small class="ml-3 w-56" aria-label="Topic" bind:value={topicFilter} searchable={needsSearch(usedTopics.length)} options={[{ value: "all", label: "All topics" }, ...topicOptions(usedTopics, modules, (topic) => topic.id)]} />
         {/if}
         <span class="flex-1"></span>
         <span class="text-sm text-muted">Nothing becomes a card until you say so</span>
@@ -187,7 +190,7 @@
                 </div>
                 <div>
                   <label class="block text-sm font-semibold" for="sugg-topic">Topic</label>
-                  <Select id="sugg-topic" class="mt-1 w-full" bind:value={making.topic} placeholder="Choose a topic" options={topics.map((topic) => ({ value: topic.id, label: topic.name }))} />
+                  <Select id="sugg-topic" class="mt-1 w-full" bind:value={making.topic} placeholder="Choose a topic" searchable={needsSearch(topics.length)} options={topicOptions(topics, modules, (topic) => topic.id)} />
                 </div>
                 <div class="col-span-2 flex items-center gap-3">
                   <button class="btn btn-primary" type="submit">Save card</button>

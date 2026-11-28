@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { loadModules, needsSearch, topicOptions } from "../lib/topicOptions";
+  import type { ModuleRow } from "../lib/api";
   import { stackTable } from "../lib/stack";
   // flashcards.feature (R62 to R64, R70, R71, R77): a topic's cards and the note editor.
   import { Archive, ArchiveRestore, ArrowLeft, Brackets, Flag, ImagePlus, Play, Plus, Redo2, Trash2, Undo2, X } from "@lucide/svelte";
@@ -34,6 +36,7 @@
   let deleting = $state(false);
   let clozeBox = $state<HTMLTextAreaElement | null>(null);
   let topics = $state<TopicRow[]>([]);
+  let modules = $state<ModuleRow[]>([]);
 
   const blank = (kind: NoteKind = "Basic"): Note => ({ topic: current, kind, front: "", back: "", cues: [], text: "", extra: "" });
   const leech = $derived(editing?.view?.cards.find((card) => card.leech) ?? null);
@@ -57,6 +60,7 @@
 
   async function load() {
     const [loaded, loadedToday, loadedTopics] = await Promise.all([api.topicCards(current), api.today(), api.topics()]);
+    modules = await loadModules(() => api.modules());
     data = { ...loaded, cards: loaded.cards.filter((card) => !hiddenNotes.has(card.note)) };
     today = loadedToday;
     topics = loadedTopics;
@@ -405,7 +409,7 @@
           <p class="eyebrow">{editing.view && editing.view.cards.length > 1 ? "Cards" : "Card"}</p>
           <dl class="mt-4 space-y-3 text-sm">
             {#if editing.id === null}
-              <div><dt><label class="text-muted" for="card-topic">Topic</label></dt><dd><Select id="card-topic" small class="mt-1 w-full" value={editing.note.topic} options={topics.map((row) => ({ value: row.id, label: row.name }))} onchange={(next) => { if (editing && typeof next === "number") { editing.note.topic = next; void switchTopic(next); } }} /></dd></div>
+              <div><dt><label class="text-muted" for="card-topic">Topic</label></dt><dd><Select id="card-topic" small class="mt-1 w-full" searchable={needsSearch(topics.length)} value={editing.note.topic} options={topicOptions(topics, modules, (row) => row.id)} onchange={(next) => { if (editing && typeof next === "number") { editing.note.topic = next; void switchTopic(next); } }} /></dd></div>
             {:else}
               <div class="flex justify-between gap-4"><dt class="text-muted">Topic</dt><dd>{data.name}</dd></div>
             {/if}

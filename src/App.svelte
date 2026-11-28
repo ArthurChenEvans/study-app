@@ -119,9 +119,10 @@
       backup = null;
     }
   }
-  // R121, R128, R207: sync when the app starts and every 30 seconds while it's open. The backend
-  // waits while a quiz or review is in progress. Screens that only show things reload when
-  // changes come in, and screens being edited are left alone.
+  // R121, R128, R207: sync when the app opens and when it closes (the desktop app syncs as its
+  // window closes, the phone version when it's put away), plus "Sync now" in Settings. Nothing
+  // syncs in the background in between, so a slow network never gets in the way of studying.
+  // Screens that only show things reload when changes come in.
   let sync = $state<{ ok: boolean; short: string; icon: string } | null>(null);
   const showSync = (status: SyncStatus | null) => (sync = status?.on ? syncLine(status, Math.floor(Date.now() / 1000)) : null);
   // R221: accounts are optional on the desktop. While nothing syncs, the sidebar quietly says where to set it up.
@@ -148,7 +149,6 @@
   // R228: the look chosen on another device, once on opening (sync brings later changes).
   void pullAppearance();
   syncTick();
-  const timer = setInterval(() => syncTick(), 30_000);
 
   // R211: the phone version only works signed in, since the account is where its data lives.
   const phone = inPhone();
@@ -166,7 +166,6 @@
     if (!phone || document.visibilityState !== "hidden") return;
     void Promise.resolve(api.syncNow(true)).catch(() => {}).finally(() => void import("./phone/client").then(({ phoneKeep }) => phoneKeep()).catch(() => {}));
   }
-  $effect(() => () => clearInterval(timer));
 
   async function refreshDue() {
     refreshBackup();
