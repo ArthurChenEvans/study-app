@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { needsSearch, topicOptions } from "../lib/topicOptions";
   import Select from "./Select.svelte";
   import { rowMenu } from "../lib/contextMenu.svelte";
   // R191: Browse all. Every card in every topic, narrowed by the search box and a filter panel
@@ -249,7 +250,7 @@
       <h3 id="move-cards-h" class="text-lg font-semibold">Move {ticked.length} {ticked.length === 1 ? "card" : "cards"}</h3>
       <p class="mt-2 text-sm text-muted">A card moves with the rest of its note, so a reversed or cloze note moves all its cards.</p>
       <label class="mt-5 block"><span class="text-sm font-semibold">To topic</span>
-        <Select class="mt-1 w-full" bind:value={moveTo} placeholder="Pick a topic" options={topics.map((topic) => ({ value: String(topic.id), label: topic.name }))} /></label>
+        <Select class="mt-1 w-full" bind:value={moveTo} placeholder="Pick a topic" searchable={needsSearch(topics.length)} options={topicOptions(topics, modules, (topic) => String(topic.id))} /></label>
       <div class="modal-action">
         <button type="button" class="btn btn-ghost" onclick={() => (moving = false)}>Cancel</button>
         <button type="submit" class="btn btn-primary" disabled={!moveTo}>Move</button>

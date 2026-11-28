@@ -1,5 +1,6 @@
 <script lang="ts">
   // Where a deck or a group of imported items goes: a new topic, a topic already here, or nowhere.
+  import { needsSearch, topicOptions } from "../lib/topicOptions";
   import Select from "./Select.svelte";
   import type { ModuleRow, Target, TopicRow } from "../lib/api";
 
@@ -14,4 +15,4 @@
   }
 </script>
 
-<Select small class="w-full min-w-0" aria-label={label} {value} options={[{ value: "new", label: `New topic: ${freshName}` }, ...topics.map((topic) => ({ value: `topic:${topic.id}`, label: `${moduleName(topic.module) ? `${moduleName(topic.module)}: ` : ""}${topic.name}` })), ...(skip ? [{ value: "skip", label: "Don't import" }] : [])]} onchange={(picked) => choose(String(picked))} />
+<Select small class="w-full min-w-0" aria-label={label} {value} searchable={needsSearch(topics.length)} options={[{ value: "new", label: `New topic: ${freshName}` }, ...(skip ? [{ value: "skip", label: "Don't import" }] : []), ...topicOptions(topics, modules, (topic) => `topic:${topic.id}`)]} onchange={(picked) => choose(String(picked))} />

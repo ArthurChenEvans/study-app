@@ -2,7 +2,7 @@
   // How a review session will go, before it starts: the groups in order (sized by how many
   // cards each holds) and where missed cards come back. Changing the order here is for this
   // session only; the default lives in card settings.
-  import { GripVertical, RotateCcw } from "@lucide/svelte";
+  import { RotateCcw } from "@lucide/svelte";
   import type { CardGroup, ReviewPlan, SessionOrder } from "../lib/api";
 
   let { plan, order = $bindable(), onSettings }: { plan: ReviewPlan; order: SessionOrder; onSettings: () => void } = $props();
@@ -48,34 +48,43 @@
 <div class="mt-5 border-t border-base-300 pt-4" aria-labelledby="plan-h">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h3 id="plan-h" class="text-[16px]">How this session will go</h3>
-    <div class="join" role="radiogroup" aria-label="Session order">
-      <button type="button" role="radio" aria-checked={!mixed} class="btn join-item btn-sm {mixed ? 'btn-ghost' : 'btn-active'}" onclick={() => (order = { groups })}>In groups</button>
-      <button type="button" role="radio" aria-checked={mixed} class="btn join-item btn-sm {mixed ? 'btn-active' : 'btn-ghost'}" onclick={() => (order = "mixed")}>All mixed</button>
+    <div class="seg" role="radiogroup" aria-label="Session order">
+      <button type="button" role="radio" aria-checked={!mixed} onclick={() => (order = { groups })}>In groups</button>
+      <button type="button" role="radio" aria-checked={mixed} onclick={() => (order = "mixed")}>All mixed</button>
     </div>
   </div>
-  {#if mixed}
-    <div class="plan-row mt-3"><div class="plan-block plan-mixed" style="flex: 1"><b>All {total} {total === 1 ? "card" : "cards"}</b><span>{plan.learning} learning, {plan.review} reviews, {plan.new} new, shuffled together</span></div>
-      <div class="plan-block plan-missed"><RotateCcw class="size-4" aria-hidden="true" /><span>Missed: {plan.missed_after === null ? "at the end" : `${plan.missed_after} later`}</span></div></div>
-  {:else}
-    <ol class="plan-row mt-3" aria-label="Groups in order. Focus one and press Alt with the left or right arrow to move it.">
-      {#each groups as group, index (group)}
-        <li class="plan-slot" style="flex: {Math.max(count(group), total / 8, 1)}"><button
-          type="button"
-          class="plan-block {TONE[group]}"
-          class:opacity-50={!count(group)}
-          class:plan-dragging={dragging === group}
-          draggable="true"
-          aria-label="{index + 1}. {NAMES[group]}, {count(group)} {count(group) === 1 ? 'card' : 'cards'}"
-          ondragstart={(event) => { dragging = group; event.dataTransfer?.setData("text/plain", group); }}
-          ondragend={() => (dragging = null)}
-          ondragover={(event) => event.preventDefault()}
-          ondrop={(event) => { event.preventDefault(); drop(group); }}
-          onkeydown={(event) => { if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); move(group, event.key === "ArrowLeft" ? -1 : 1); requestAnimationFrame(() => (event.currentTarget as HTMLElement | null)?.focus()); } }}
-        ><GripVertical class="size-4 shrink-0 opacity-70" aria-hidden="true" /><span><b>{index + 1} · {NAMES[group]}</b><span>{count(group)} {count(group) === 1 ? "card" : "cards"}{group === "review" && count(group) > 1 ? ", shuffled" : ""}</span></span></button></li>
-      {/each}
-      <li class="plan-block plan-missed" aria-label="Missed cards come back {missedText}"><RotateCcw class="size-4 shrink-0" aria-hidden="true" /><span><b>Missed</b><span>{plan.missed_after === null ? "at the end" : `${plan.missed_after} later`}</span></span></li>
-    </ol>
-  {/if}
-  <p class="mt-2 text-[13px] text-muted">{mixed ? "" : "Drag a group, or focus it and press Alt+← or Alt+→, to change the order for this session. "}Missed cards come back {missedText} (<button type="button" class="link" onclick={onSettings}>change in card settings</button>).</p>
+  <!-- One bar, each group's share of the session in its turn. -->
+  <div class="plan-bar mt-3" aria-hidden="true">
+    {#if mixed}
+      <span class="plan-mixed" style="flex: 1"></span>
+    {:else}
+      {#each groups as group (group)}{#if count(group)}<span class={TONE[group]} style="flex: {count(group)}"></span>{/if}{/each}
+    {/if}
+  </div>
+  <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
+    {#if mixed}
+      <span><b class="font-extrabold">All {total}</b> shuffled together <span class="text-muted">({plan.learning} learning, {plan.review} reviews, {plan.new} new)</span></span>
+    {:else}
+      <ol class="flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="Groups in order. Focus one and press Alt with the left or right arrow to move it.">
+        {#each groups as group, index (group)}
+          <li><button
+            type="button"
+            class="plan-key"
+            class:plan-dragging={dragging === group}
+            class:text-muted={!count(group)}
+            draggable="true"
+            title="Drag, or press Alt+← / Alt+→, to move"
+            aria-label="{index + 1}. {NAMES[group]}, {count(group)} {count(group) === 1 ? 'card' : 'cards'}"
+            ondragstart={(event) => { dragging = group; event.dataTransfer?.setData("text/plain", group); }}
+            ondragend={() => (dragging = null)}
+            ondragover={(event) => event.preventDefault()}
+            ondrop={(event) => { event.preventDefault(); drop(group); }}
+            onkeydown={(event) => { if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) { event.preventDefault(); move(group, event.key === "ArrowLeft" ? -1 : 1); requestAnimationFrame(() => (event.currentTarget as HTMLElement | null)?.focus()); } }}
+          ><span class="plan-dot {TONE[group]}" aria-hidden="true"></span><span class="tabular-nums text-muted">{index + 1}</span> {NAMES[group]} <b class="tabular-nums font-extrabold">{count(group)}</b></button></li>
+        {/each}
+      </ol>
+    {/if}
+    <span class="ml-auto inline-flex items-center gap-1 text-[13px] text-muted" aria-label="Missed cards come back {missedText}"><RotateCcw class="size-3.5" aria-hidden="true" />Missed {plan.missed_after === null ? "at the end" : `${plan.missed_after} later`} · <button type="button" class="link" onclick={onSettings}>change</button></span>
+  </div>
   <p class="sr-only" role="status">{status}</p>
 </div>
