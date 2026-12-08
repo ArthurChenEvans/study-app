@@ -83,7 +83,8 @@
   const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
   const cardsIn = (topic: TopicRow) => cardCounts.get(topic.id) ?? 0;
   const checklistsIn = (topic: TopicRow) => checklists.filter((row) => !row.module && row.subject_name === topic.name).length;
-  const questionsIn = (topic: TopicRow) => topic.question_count + topic.short_count;
+  // question_count already includes the short answer ones.
+  const questionsIn = (topic: TopicRow) => topic.question_count;
 
   // ---------- Making ----------
   let creating = $state(false);

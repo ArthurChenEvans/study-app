@@ -505,6 +505,18 @@ del.chg { text-decoration: line-through; text-decoration-thickness: 2px; color: 
 .sheet-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--tone); color: var(--tone-on); flex: none; }
 .sheet-ink { color: var(--tone-ink); }
 .sheet-foot { position: sticky; bottom: 0; border-top: 2px solid var(--color-base-300); background: var(--color-base-200); padding: 18px 48px 22px; }
+/* Below desktop width the verdict and its explanation keep the full row, and the buttons
+   drop under them, so the text is never squeezed to a word per line. */
+@media (max-width: 899px) {
+  .sheet-row { flex-wrap: wrap; gap: 12px 16px; }
+  .sheet-actions { width: 100%; }
+}
+@media (max-width: 599px) {
+  .sheet { padding: 16px 16px 20px; }
+  .sheet-icon { width: 44px; height: 44px; }
+  .sheet-icon svg { width: 22px; height: 22px; }
+  .sheet-actions > .btn { flex: 1 1 auto; min-width: 0; }
+}
 .btn-wrong { --btn-color: var(--chart-wrong); background: var(--chart-wrong); color: var(--on-wrong); }
 .btn-guessed { --btn-color: var(--chart-right); background: var(--guessed-tint); color: var(--guessed-ink); box-shadow: inset 0 0 0 2px var(--chart-right), 0 4px 0 var(--chart-right); }
 .timer-low { background: var(--color-warning); color: var(--color-warning-content); border-color: var(--color-warning); }
@@ -861,7 +873,7 @@ del.chg { text-decoration: line-through; text-decoration-thickness: 2px; color: 
 @media (max-width: 599px) {
   .modal-action { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
   .modal-action > .btn, .modal-action > form > .btn { width: 100%; margin: 0; }
-  .save-bar { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .save-bar, .above-dock { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   table.schedule-table, table.schedule-table tbody { display: block; }
   table.schedule-table thead { display: none; }
   table.schedule-table tbody tr { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; padding: 14px 0; border-bottom: 2px solid var(--color-base-300); }

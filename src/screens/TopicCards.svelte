@@ -382,7 +382,7 @@
           {#if images.error}<p role="alert" class="text-sm text-error">{images.error}</p>{/if}
           {#if error}<p role="alert" class="text-sm text-error">{error}</p>{/if}
           <!-- The save bar stays in reach however long the card gets. -->
-          <div class="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-base-300 bg-base-100 py-4">
+          <div class="above-dock sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-base-300 bg-base-100 py-4">
             <button type="submit" class="btn btn-primary">{editing.id === null ? `Save ${count(note)}` : "Save changes"} <kbd class="kbd kbd-xs">Ctrl</kbd><kbd class="kbd kbd-xs">Enter</kbd></button>
             {#if editing.id === null}<button type="button" class="btn btn-ghost" onclick={() => save(undefined, true)}>Save and return to list</button>{/if}
             <button type="button" class="btn btn-ghost" onclick={() => closeEditor()}>Cancel <kbd class="kbd kbd-xs">Esc</kbd></button>

@@ -58,7 +58,7 @@ describe("Topics & Modules", () => {
     const picked = screen.getByRole("region", { name: "TLS" });
     expect(within(picked).getByLabelText("Module")).toHaveTextContent("Networks");
     // R189: each count is a big number with a short label, so nothing wraps in a narrow box
-    expect(within(picked).getByRole("button", { name: "Open in Quizzes" }).parentElement).toHaveTextContent("Questions 22 Open");
+    expect(within(picked).getByRole("button", { name: "Open in Quizzes" }).parentElement).toHaveTextContent("Questions 20 Open");
     expect(within(picked).getByRole("button", { name: "Open in Cards" }).parentElement).toHaveTextContent("Cards 96 Open");
     expect(within(picked).getByRole("button", { name: "Open in Free Recall" }).parentElement).toHaveTextContent("Checklists 1 Open");
     await u.click(within(picked).getByRole("button", { name: "Open in Quizzes" }));

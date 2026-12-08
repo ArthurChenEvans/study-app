@@ -130,8 +130,8 @@
         <div><p class="text-sm text-muted">Everything you remember about</p><h1 class="mt-1 text-[30px] font-black">{view.row.subject_name}</h1></div>
         <!-- No ticking clock while you recall: it pulls attention away. The time shows on the result. -->
       </div>
-      <div class="mt-8 flex items-center justify-between gap-4">
-        <div class="seg" role="radiogroup" aria-label="Where you recall">
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div class="seg shrink-0" role="radiogroup" aria-label="Where you recall">
           <button type="button" role="radio" aria-checked={!outside} onclick={() => (outside = false)}>Type it here</button>
           <button type="button" role="radio" aria-checked={outside} onclick={() => (outside = true)}>Outside the app</button>
         </div>

@@ -357,7 +357,7 @@
     {@const tone = feedback.right ? "right" : "wrong"}
     <!-- Feedback sheet: verdict, explanation and Next share one band, with an icon and a word -->
     <div class="sheet sheet-{tone} rise" role="status">
-      <div class="mx-auto flex max-w-5xl items-start gap-6">
+      <div class="sheet-row mx-auto flex max-w-5xl items-start gap-6">
         <span class="sheet-icon" aria-hidden="true">{#if feedback.right}<Check class="size-8" strokeWidth={3.4} />{:else}<X class="size-8" strokeWidth={3.4} />{/if}</span>
         <div class="min-w-0 flex-1">
           {#if feedback.short && verdict}
@@ -396,7 +396,7 @@
             {#each feedback.citations as citation, index (index)}<p class="mt-2 flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-[.06em] sheet-ink"><BookOpen class="size-4" />{citation.location}</p>{/each}
           {/if}
         </div>
-        <div class="flex flex-wrap items-center gap-2 self-center">
+        <div class="sheet-actions flex flex-wrap items-center gap-2 self-center">
           {#if canEdit}<button class="btn btn-ghost" disabled={busy} onclick={edit}><Pencil class="size-4" />Edit <kbd class="kbd kbd-xs">E</kbd></button>{/if}
           <button class="btn btn-ghost" aria-pressed={current.flagged} disabled={busy} onclick={toggleFlag}><Flag class="size-4" />{current.flagged ? "Flagged as guessed" : "I guessed"} {#if current.short}<kbd class="kbd kbd-xs">Ctrl</kbd><kbd class="kbd kbd-xs">G</kbd>{:else}<kbd class="kbd kbd-xs">F</kbd>{/if}</button>
           <button class="btn btn-{tone === 'right' ? 'success' : 'wrong'} min-w-48" onclick={next}>Next question <kbd class="kbd kbd-xs">Space</kbd></button>

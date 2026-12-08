@@ -433,7 +433,7 @@
 
 {#if creating}
   <dialog open class="modal modal-open" aria-labelledby="new-topic-title">
-    <form class="modal-box max-w-md" onsubmit={create}>
+    <form class="modal-box max-w-lg" onsubmit={create}>
       <h3 id="new-topic-title" class="text-lg font-semibold">Make a quiz</h3>
       <p class="mt-2 text-sm text-muted">A quiz is a topic's questions. Next you'll write the questions, with your slides beside you if you like.</p>
       <label class="mt-6 block">
