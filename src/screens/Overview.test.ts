@@ -86,6 +86,18 @@ describe("Overview", () => {
     expect(screen.getByRole("list", { name: "Due today" })).toHaveTextContent("All done for today");
   });
 
+  // The quizzes are done, but cards, a checklist and a drill are still due.
+  it("doesn't say nothing is due while cards, a checklist and a drill are", async () => {
+    mocked.overview.mockResolvedValue({ Progress: progress() });
+    mocked.dueToday.mockResolvedValue({ cards: 16, checklists: 1, quizzes: 0, drills: 1, total: 18 });
+    mocked.topicQuizzes.mockResolvedValue([]);
+    render(Overview, { onNavigate: vi.fn() });
+    const due = await screen.findByRole("list", { name: "Due today" });
+    expect(within(due).getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual(["Review 16 cards", "Recall 1 checklist", "Do 1 project drill"]);
+    expect(screen.queryByRole("region", { name: "Nothing due today" })).not.toBeInTheDocument();
+    expect(document.querySelector(".hero")).not.toHaveTextContent("come back tomorrow");
+  });
+
   // overview.feature: Progress summary / Change from the previous week
   it("summarises the last 7 days", async () => {
     mocked.overview.mockResolvedValue({ Progress: progress() });

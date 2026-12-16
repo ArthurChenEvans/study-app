@@ -1035,3 +1035,105 @@ fn a_fresh_computer_joining_later_shows_the_same_quiz_scores() {
     let days = |app: &App| app.history().unwrap().iter().map(|row| (row.day, row.retry_of.is_some())).collect::<Vec<_>>();
     assert_eq!(days(&laptop), days(&desktop), "History in the same order");
 }
+
+// ---------- Settling a thing to check through `Store::sync_take_other` (the mutant the Nov audit left alive) ----------
+
+// Taking the other computer's version of a question field (not a card, which goes through save_note).
+#[test]
+fn taking_the_other_version_of_a_question_reaches_both() {
+    let shared = folder("take-question");
+    let mut desktop = computer("take-question", "desktop", 1);
+    let (topic, _) = small_profile(&mut desktop);
+    desktop.save_question(question(topic, "Which cache is fastest?")).unwrap();
+    join(&mut desktop, &shared, "Desktop", at(TODAY, 600));
+    let mut laptop = computer("take-question", "laptop", 2);
+    join(&mut laptop, &shared, "Laptop", at(TODAY, 601));
+
+    let text_of = |app: &App| app.questions_in(only_topic(app)).unwrap()[0].1.clone();
+    let edit = |app: &mut App, text: &str| {
+        let (id, _) = app.questions_in(only_topic(app)).unwrap()[0].clone();
+        let mut input = app.question(id).unwrap();
+        input.text = text.into();
+        app.update_question(id, input).unwrap();
+    };
+    edit(&mut desktop, "Which cache level is fastest? (desktop)");
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    edit(&mut laptop, "Which cache level is fastest? (laptop)");
+
+    sync(&mut desktop, at(TODAY, 700));
+    sync(&mut laptop, at(TODAY, 701));
+    sync(&mut desktop, at(TODAY, 702));
+    assert_same(&desktop, &laptop);
+    assert_eq!(text_of(&desktop), "Which cache level is fastest? (laptop)", "the newer edit is in use");
+    for app in [&desktop, &laptop] {
+        let to_check = app.sync_to_check().unwrap();
+        assert_eq!(to_check.len(), 1, "{to_check:?}");
+        assert_eq!((to_check[0].kept_by.as_str(), to_check[0].other_by.as_str()), ("Laptop", "Desktop"));
+    }
+
+    let n = laptop.sync_to_check().unwrap()[0].n;
+    let left = laptop.sync_settle(n, true, at(TODAY, 710)).unwrap();
+    assert!(left.is_empty(), "settled on Laptop: {left:?}");
+    assert_eq!(text_of(&laptop), "Which cache level is fastest? (desktop)", "Laptop now shows Desktop's version");
+    sync(&mut laptop, at(TODAY, 711));
+    sync(&mut desktop, at(TODAY, 712));
+    sync(&mut laptop, at(TODAY, 713));
+    assert_eq!(text_of(&desktop), "Which cache level is fastest? (desktop)");
+    assert_eq!(text_of(&laptop), "Which cache level is fastest? (desktop)");
+    assert!(desktop.sync_to_check().unwrap().is_empty(), "settled on Desktop too: {:?}", desktop.sync_to_check().unwrap());
+    assert!(laptop.sync_to_check().unwrap().is_empty(), "still settled on Laptop: {:?}", laptop.sync_to_check().unwrap());
+    assert_same(&desktop, &laptop);
+}
+
+// "For a delete that was undone, use_other deletes it": on each computer in turn.
+fn delete_after_all(settle_on_desktop: bool) {
+    let name = if settle_on_desktop { "take-delete-d" } else { "take-delete-l" };
+    let shared = folder(name);
+    let mut desktop = computer(name, "desktop", 1);
+    let (topic, _) = small_profile(&mut desktop);
+    desktop.save_question(question(topic, "Which cache is fastest?")).unwrap();
+    join(&mut desktop, &shared, "Desktop", at(TODAY, 600));
+    let mut laptop = computer(name, "laptop", 2);
+    join(&mut laptop, &shared, "Laptop", at(TODAY, 601));
+
+    desktop.delete_topic(topic).unwrap();
+    laptop.save_question(question(only_topic(&laptop), "What does a TLB cache?")).unwrap();
+    sync(&mut desktop, at(TODAY, 700));
+    sync(&mut laptop, at(TODAY, 701));
+    sync(&mut desktop, at(TODAY, 702));
+    assert_same(&desktop, &laptop);
+    for app in [&desktop, &laptop] {
+        let to_check = app.sync_to_check().unwrap();
+        assert!(to_check.iter().any(|thing| thing.deleted && thing.what == "Topic"), "{to_check:?}");
+    }
+
+    {
+        let app = if settle_on_desktop { &mut desktop } else { &mut laptop };
+        let mut guard = 0;
+        loop {
+            let things = app.sync_to_check().unwrap();
+            let Some(thing) = things.iter().find(|thing| thing.deleted) else { break };
+            app.sync_settle(thing.n, true, at(TODAY, 710 + guard)).unwrap();
+            guard += 1;
+            assert!(guard < 10, "settling never finishes: {:?}", app.sync_to_check().unwrap());
+        }
+    }
+    for minute in 0..2 {
+        sync(&mut laptop, at(TODAY, 720 + minute * 3));
+        sync(&mut desktop, at(TODAY, 721 + minute * 3));
+    }
+    let state = |app: &App| (app.topics().unwrap().len(), app.cards_due_count(TODAY + 30).unwrap(), app.sync_to_check().unwrap().len());
+    assert_eq!(state(&desktop), (0, 0, 0), "Desktop: deleted after all, nothing left to check");
+    assert_eq!(state(&laptop), (0, 0, 0), "Laptop: deleted after all, nothing left to check");
+    assert_same(&desktop, &laptop);
+}
+
+#[test]
+fn deleting_after_all_on_the_computer_that_deleted_reaches_both() {
+    delete_after_all(true);
+}
+
+#[test]
+fn deleting_after_all_on_the_other_computer_reaches_both() {
+    delete_after_all(false);
+}

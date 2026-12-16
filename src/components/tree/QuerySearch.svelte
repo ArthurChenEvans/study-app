@@ -4,6 +4,7 @@
   // good results", "No results". Tests: QuerySearch.test.ts (T-PILL-21, T-PILL-26).
   import { api, type ItemKind, type QuerySearch, type ResultItem } from "../../lib/api";
   import QueryBox from "./QueryBox.svelte";
+  import { plainText } from "../../lib/plain";
 
   let { value = "", onOpenTopic }: { value?: string; onOpenTopic?: (topic: number) => void } = $props();
 
@@ -25,12 +26,15 @@
   type Row = { kind: ItemKind; id: number; title: string; path: string; topic: number | null };
   const rows = $derived.by((): Row[] => {
     if (!good) return [];
+    // One pass to index the items and paths, instead of a search through all of them per row.
+    const items = new Map<string, ResultItem>(good.items.map((entry) => [`${entry.kind}:${entry.id}`, entry]));
+    const paths = new Map<string, string>(good.paths.map(([node, path]) => [`${node.kind}:${node.id}`, path]));
     const out: Row[] = [];
     for (const [kind] of KINDS) {
       if (tab !== "All" && tab !== kind) continue;
       for (const id of good.results.groups[kind] ?? []) {
-        const item: ResultItem | undefined = good.items.find((entry) => entry.kind === kind && entry.id === id);
-        const fallback = good.paths.find(([node]) => node.kind === kind && node.id === id)?.[1] ?? "";
+        const item: ResultItem | undefined = items.get(`${kind}:${id}`);
+        const fallback = paths.get(`${kind}:${id}`) ?? "";
         const path = item?.path || fallback;
         out.push({ kind, id, title: item?.title ?? path.split(" › ").at(-1) ?? "", path, topic: item?.topic ?? (kind === "Topic" ? id : null) });
       }
@@ -74,9 +78,9 @@
         <li class="flex flex-col gap-0.5 px-4 py-3">
           <span class="text-[13px] font-bold text-muted">{row.path}</span>
           {#if row.topic != null && onOpenTopic}
-            <button type="button" class="btn btn-link btn-sm justify-start p-0 text-left" onclick={() => onOpenTopic!(row.topic!)}>{row.title}</button>
+            <button type="button" class="btn btn-link btn-sm h-auto! min-h-6! justify-start whitespace-normal p-0 text-left" onclick={() => onOpenTopic!(row.topic!)}>{plainText(row.title)}</button>
           {:else}
-            <span class="font-bold">{row.title}</span>
+            <span class="font-bold">{plainText(row.title)}</span>
           {/if}
         </li>
       {/each}

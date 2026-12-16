@@ -95,6 +95,8 @@ impl Store {
         for row in statement.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, String>(2)?, row.get::<_, String>(3)?)))? {
             let (id, topic, front, back) = row?;
             let (modules, topic) = topic_place(topic);
+            // A cloze card's sides hold the spans the app draws its gaps with. They aren't the card's words.
+            let (front, back) = (without_cloze_spans(&front), without_cloze_spans(&back));
             rows.push(QueryRow { item: Item { id: id as u64, kind: ItemKind::Flashcard, text: format!("{front} {back}"), modules, topic }, title: front });
         }
         let mut statement = self.connection.prepare(
@@ -117,4 +119,12 @@ impl Store {
         }
         Ok(rows)
     }
+}
+
+/// A card side without the two spans a cloze card is stored with, so search reads and shows its words only.
+fn without_cloze_spans(side: &str) -> String {
+    if !side.contains("<span class=\"cloze-") {
+        return side.to_string();
+    }
+    side.replace("<span class=\"cloze-gap\">", "").replace("<span class=\"cloze-answer\">", "").replace("</span>", "")
 }

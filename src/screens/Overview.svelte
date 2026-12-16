@@ -96,6 +96,15 @@
             </div>
             <button class="btn hero-button" onclick={() => onQuizTopics(dueTopics)}><Play class="size-4 fill-current" />Start quiz</button>
           </section>
+        {:else if dueRows.length}
+          <!-- No quiz is due, but something else is: lead with that, the same count Start shows. -->
+          <section class="hero" aria-labelledby="hero-h">
+            <div>
+              <p id="hero-h" class="eyebrow hero-eyebrow">{due?.total ?? dueRows.reduce((sum, row) => sum + row.count, 0)} due today</p>
+              <h2 class="mt-1 text-[21px]">{together(dueRows.map((row) => row.text))}</h2>
+            </div>
+            <button class="btn hero-button" onclick={() => onNavigate(dueRows[0].screen)}><Play class="size-4 fill-current" />Start</button>
+          </section>
         {:else}
           <section class="hero" aria-labelledby="hero-h">
             <div>
