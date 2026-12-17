@@ -52,7 +52,7 @@ Feature: Navigation on every screen size
   # R189
   Scenario: Plain names and a Manage group
     When I look at the sidebar
-    Then Study has Quizzes, Cards, Free Recall and Practice Log
+    Then Study has Quizzes, Cards, Free Recall, Practice Log and Memory Palaces
     And Manage has Topics & Modules, Import & Export, Bibliography and History
 
   Scenario: Folding a group

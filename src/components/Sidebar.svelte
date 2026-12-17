@@ -7,7 +7,7 @@
   // with the links in three groups when there's room, an icon rail on tablets, and a dock
   // of five on phones. Anything that doesn't fit lives under More. Preferences live in
   // Settings, so the navigation only holds places you go.
-  import { ArrowDownUp, Cloud, BookOpen, Brain, CalendarDays, ChevronDown, ChevronRight, Database, FolderTree, ListChecks, Ellipsis, FolderX, GitCompare, Hammer, History, LayoutDashboard, Layers, Library, Play, RefreshCw, RefreshCwOff, Search, Settings2, ShieldAlert, ShieldCheck, SquareStack, X } from "@lucide/svelte";
+  import { ArrowDownUp, Castle, Cloud, BookOpen, Brain, CalendarDays, ChevronDown, ChevronRight, Database, FolderTree, ListChecks, Ellipsis, FolderX, GitCompare, Hammer, History, LayoutDashboard, Layers, Library, Play, RefreshCw, RefreshCwOff, Search, Settings2, ShieldAlert, ShieldCheck, SquareStack, X } from "@lucide/svelte";
   import type { Screen } from "../lib/router";
   import StartMenu, { type StartKind } from "./StartMenu.svelte";
   import { inPhone } from "../lib/transport";
@@ -37,7 +37,7 @@
   // your study rather than doing it.
   const GROUPS: { name: string; items: Item[] }[] = [
     { name: "Today", items: [item("overview", "Overview", LayoutDashboard, "orange", "Today"), item("calendar", "Calendar", CalendarDays, "blue")] },
-    { name: "Study", items: [item("quizzes", "Quizzes", ListChecks, "orange"), item("cards", "Cards", SquareStack, "blue"), item("recall", "Free Recall", Brain, "orange"), item("projects", "Practice Log", Hammer, "blue")] },
+    { name: "Study", items: [item("quizzes", "Quizzes", ListChecks, "orange"), item("cards", "Cards", SquareStack, "blue"), item("recall", "Free Recall", Brain, "orange"), item("projects", "Practice Log", Hammer, "blue"), item("memory", "Memory Palaces", Castle, "orange", "Palaces")] },
     { name: "Manage", items: [item("topics", "Topics & Modules", FolderTree, "orange"), item("transfer", "Import & Export", ArrowDownUp, "blue"), item("bibliography", "Bibliography", BookOpen, "orange"), item("history", "History", History, "blue")] },
   ];
   // R211: the phone version leaves out importing and exporting, and backups (Your data).
@@ -51,10 +51,10 @@
   const SETTINGS = item("settings", "Settings", Settings2, "plain");
 
   const RAIL = ["overview", "calendar", "quizzes", "cards", "recall", "projects"].map((screen) => find(screen as Screen));
-  const RAIL_MORE = [find("topics"), find("transfer"), find("bibliography"), find("history"), DATA].filter(shown);
+  const RAIL_MORE = [find("memory"), find("topics"), find("transfer"), find("bibliography"), find("history"), DATA].filter(shown);
   const DOCK_LEFT = [find("overview"), find("quizzes")];
   const DOCK_RIGHT = [find("cards")];
-  const DOCK_MORE = [find("calendar"), find("recall"), find("projects"), find("topics"), find("transfer"), find("bibliography"), find("history"), SEARCH, DATA, SETTINGS].filter(shown);
+  const DOCK_MORE = [find("calendar"), find("recall"), find("projects"), find("memory"), find("topics"), find("transfer"), find("bibliography"), find("history"), SEARCH, DATA, SETTINGS].filter(shown);
   // R198: Start goes straight to the session; anything due is in its menu.
   const startDue = $derived({ calendar: due.calendar, cards: due.cards, recall: due.recall, quizzes: due.quizzes, projects: due.projects });
 

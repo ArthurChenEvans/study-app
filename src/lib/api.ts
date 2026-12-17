@@ -196,6 +196,13 @@ export type ReviewStep = { Card: ReviewCard } | { Done: ReviewDone };
 export type CardRating = "Again" | "Hard" | "Good" | "Easy";
 export type CardKind = "new" | "learning" | "review";
 export interface Appearance { colours: string; dark: boolean; colour_blind: boolean }
+// Memory palaces and mnemonic systems (R230): notes to read, nothing scheduled.
+export interface SystemEntry { key: string; person: string; action: string; object: string; why: string }
+export interface MnemonicSystem { id: string; name: string; digits: 1 | 2 | 3; mode: "single" | "pao"; rule: string; entries: SystemEntry[] }
+export interface Locus { spot: string; scene: string; means: string }
+export interface PalaceRoom { id: string; name: string; layout: "free" | "grid54"; loci: Locus[] }
+export interface Palace { id: string; name: string; rooms: PalaceRoom[] }
+export interface MemoryNotes { systems: MnemonicSystem[]; palaces: Palace[] }
 export interface Suggestion { key: string; kind: "Recall" | "Quiz" | "Struggle"; from: string; day: number; note: string; text: string; answer: string | null; topic: Id | null }
 export type CardGroup = "learning" | "review" | "new";
 /** A session in groups one after another (each shuffled), or all mixed. */
@@ -390,6 +397,8 @@ export const api = {
   /** R228: the synced look, or null until it's chosen on any device. */
   appearance: () => invoke<Appearance | null>("appearance"),
   setAppearance: (appearance: Appearance) => invoke<void>("set_appearance", { appearance }),
+  memoryNotes: () => invoke<MemoryNotes>("memory_notes"),
+  setMemoryNotes: (notes: MemoryNotes) => invoke<void>("set_memory_notes", { notes }),
   leaveReview: () => invoke<void>("leave_review"),
   cardSuggestions: () => invoke<Suggestion[]>("card_suggestions"),
   dismissSuggestion: (key: string) => invoke<void>("dismiss_suggestion", { key }),

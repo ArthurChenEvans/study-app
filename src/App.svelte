@@ -14,6 +14,7 @@
   import Results from "./screens/Results.svelte";
   import Overview from "./screens/Overview.svelte";
   import Bibliography from "./screens/Bibliography.svelte";
+  import Memory from "./screens/Memory.svelte";
   import History from "./screens/History.svelte";
   import Search from "./screens/Search.svelte";
   import Recall from "./screens/Recall.svelte";
@@ -98,7 +99,7 @@
 
   function go(next: Route) {
     route = next;
-    if (["overview", "calendar", "quizzes", "topics", "transfer", "cards", "recall", "projects", "bibliography", "history", "search", "setup", "data", "settings"].includes(next.screen)) history.replaceState(null, "", `#${next.screen}`);
+    if (["overview", "calendar", "quizzes", "topics", "transfer", "cards", "recall", "projects", "memory", "bibliography", "history", "search", "setup", "data", "settings"].includes(next.screen)) history.replaceState(null, "", `#${next.screen}`);
     window.scrollTo?.(0, 0);
     refreshDue();
   }
@@ -128,7 +129,7 @@
   // R221: accounts are optional on the desktop. While nothing syncs, the sidebar quietly says where to set it up.
   let offerSync = $state(false);
   let dataVersion = $state(0);
-  const RELOADS = ["overview", "calendar", "quizzes", "topics", "transfer", "cards", "recall", "projects", "bibliography", "history"];
+  const RELOADS = ["overview", "calendar", "quizzes", "topics", "transfer", "cards", "recall", "projects", "memory", "bibliography", "history"];
   async function syncTick(auto = true) {
     try {
       let status = await api.syncStatus();
@@ -330,6 +331,8 @@
       <YourData onRestored={() => { refreshDue(); syncTick(); }} onSync={showSync} />
     {:else if route.screen === "bibliography"}
       <Bibliography />
+    {:else if route.screen === "memory"}
+      <Memory />
     {:else if route.screen === "history"}
       <History onView={(attempt) => go({ screen: "results", attempt })} onNewQuiz={() => go({ screen: "setup" })} />
     {:else if route.screen === "search"}

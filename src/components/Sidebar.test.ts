@@ -125,7 +125,7 @@ describe("Sidebar", () => {
   it("groups the links and keeps preferences out of the sidebar", () => {
     render(Sidebar, { current: "transfer", onNavigate: vi.fn() });
     const groups = screen.getAllByRole("group").map((group) => [group.getAttribute("aria-label"), within(group).queryAllByRole("link").map((link) => link.textContent?.trim())]);
-    expect(groups).toEqual([["Today", ["Overview", "Calendar"]], ["Study", ["Quizzes", "Cards", "Free Recall", "Practice Log"]], ["Manage", ["Topics & Modules", "Import & Export", "Bibliography", "History"]]]);
+    expect(groups).toEqual([["Today", ["Overview", "Calendar"]], ["Study", ["Quizzes", "Cards", "Free Recall", "Practice Log", "Memory Palaces"]], ["Manage", ["Topics & Modules", "Import & Export", "Bibliography", "History"]]]);
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Theme" })).not.toBeInTheDocument();
   });
@@ -201,7 +201,7 @@ describe("Sidebar", () => {
     expect(within(dock).getByRole("link", { name: /Cards/ })).toHaveAttribute("aria-current", "page");
     await userEvent.click(within(dock).getByRole("button", { name: "More" }));
     const sheet = screen.getByRole("dialog", { name: "More" });
-    expect(within(sheet).getAllByRole("link").map((link) => link.textContent?.replace(/\d+/g, "").trim())).toEqual(["Calendar", "Free Recall", "Practice Log", "Topics & Modules", "Import & Export", "Bibliography", "History", "Search", "Your data", "Settings"]);
+    expect(within(sheet).getAllByRole("link").map((link) => link.textContent?.replace(/\d+/g, "").trim())).toEqual(["Calendar", "Free Recall", "Practice Log", "Memory Palaces", "Topics & Modules", "Import & Export", "Bibliography", "History", "Search", "Your data", "Settings"]);
     expect(within(sheet).getByLabelText("16 due today")).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("link", { name: /Import & Export/ }));
     expect(onNavigate).toHaveBeenCalledWith("transfer");

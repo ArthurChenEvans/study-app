@@ -131,6 +131,8 @@ pub fn dispatch_at(app: &mut App, command: &str, args: &Value, today: i64, clock
         "restore_in_review" => json(app.restore_in_review(arg(a, "note")?, today)),
         "appearance" => json(app.appearance()),
         "set_appearance" => json(app.set_appearance(arg(a, "appearance")?)),
+        "memory_notes" => json(app.memory_notes()),
+        "set_memory_notes" => json(app.set_memory_notes(arg(a, "notes")?)),
         "leave_review" => {
             app.leave_review();
             json(Ok(()))

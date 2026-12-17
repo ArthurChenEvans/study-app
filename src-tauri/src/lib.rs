@@ -516,6 +516,14 @@ fn set_appearance(state: AppState, appearance: study_api::Appearance) -> ApiResu
     with(state, |app| app.set_appearance(appearance))
 }
 #[tauri::command(async)]
+fn memory_notes(state: AppState) -> ApiResult<study_api::MemoryNotes> {
+    with(state, |app| app.memory_notes())
+}
+#[tauri::command(async)]
+fn set_memory_notes(state: AppState, notes: study_api::MemoryNotes) -> ApiResult<()> {
+    with(state, |app| app.set_memory_notes(notes))
+}
+#[tauri::command(async)]
 fn redo_card(state: AppState) -> ApiResult<ReviewStep> {
     with(state, |app| app.redo_card(today()))
 }
@@ -1173,6 +1181,8 @@ pub fn run() {
             redo_card,
             appearance,
             set_appearance,
+            memory_notes,
+            set_memory_notes,
             leave_review,
             set_aside_in_review,
             restore_in_review,
