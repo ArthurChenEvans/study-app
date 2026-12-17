@@ -1,7 +1,7 @@
 <script lang="ts">
   // memory.feature (R230): your mnemonic systems and memory palaces, kept as notes to read.
   // Nothing here is scheduled. Palaces hold rooms, rooms hold loci in walking order.
-  import { Castle, Pencil, Plus, Trash2, Eye } from "@lucide/svelte";
+  import { Castle, Check, Pencil, Plus, Trash2 } from "@lucide/svelte";
   import { api, errorMessage, type Locus, type MemoryNotes, type MnemonicSystem, type Palace, type PalaceRoom, type SystemEntry } from "../lib/api";
   import { toast } from "../lib/celebrations.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -189,8 +189,8 @@
 <div class="mx-auto max-w-6xl px-4 pb-16 sm:px-8">
   <PageHeader title="Memory Palaces" subtitle="Your number systems and palaces, kept as notes to read.">
     <Seg label="Show" options={[{ value: "systems", label: "Systems" }, { value: "palaces", label: "Palaces" }]} bind:value={tab} />
-    <button class="btn btn-ghost" aria-pressed={editing} onclick={() => (editing = !editing)}>
-      {#if editing}<Eye class="size-4" />Done editing{:else}<Pencil class="size-4" />Edit{/if}
+    <button class="btn {editing ? 'btn-success' : 'btn-ghost'}" aria-pressed={editing} onclick={() => (editing = !editing)}>
+      {#if editing}<Check class="size-4" />Done{:else}<Pencil class="size-4" />Edit{/if}
     </button>
   </PageHeader>
   {#if saveError}<p role="alert" class="mb-4 text-sm text-error">Couldn't save: {saveError}</p>{/if}
@@ -241,10 +241,10 @@
         <div class="panel pane mt-4 overflow-x-auto">
           <table class="rows" aria-label="Keys in {system.name}">
             <thead><tr>
-              <th>Key</th>
-              <th>{system.mode === "pao" ? "Person" : "Image"}</th>
-              {#if system.mode === "pao"}<th>Action</th><th>Object</th>{/if}
-              <th>Why</th>
+              <th><span>Key</span></th>
+              <th><span>{system.mode === "pao" ? "Person" : "Image"}</span></th>
+              {#if system.mode === "pao"}<th><span>Action</span></th><th><span>Object</span></th>{/if}
+              <th><span>Why</span></th>
             </tr></thead>
             <tbody>
               {#each keys as key (key)}
